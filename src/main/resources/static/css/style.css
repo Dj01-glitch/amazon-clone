@@ -1,0 +1,7 @@
+body { font-family: Arial, sans-serif; background-color: #eaeded; margin: 0; }
+.navbar { background-color: #131921; padding: 10px; display: flex; align-items: center; justify-content: space-between; color: white; }
+.product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 20px; padding: 20px; }
+.card { background: white; padding: 15px; border-radius: 5px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); text-align: center; }
+.card img { max-width: 100%; height: 200px; object-fit: contain; }
+button { background-color: #f0c14b; border: 1px solid #a88734; padding: 8px 15px; cursor: pointer; border-radius: 3px; }
+button:hover { background-color: #ddb347; }

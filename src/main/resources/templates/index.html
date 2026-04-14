@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Amazon Clone | Shop</title>
+    <style>
+        /* Amazon Color Palette */
+        :root {
+            --amazon-blue: #131921;
+            --amazon-light-blue: #232f3e;
+            --amazon-yellow: #febd69;
+            --amazon-button: #ffd814;
+            --amazon-button-border: #fcd200;
+            --amazon-bg: #eaeded;
+        }
+
+        body { margin: 0; background: var(--amazon-bg); font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+
+        /* Navbar styling */
+        nav { background: var(--amazon-blue); color: white; padding: 10px 20px; display: flex; align-items: center; gap: 15px; }
+        .nav-logo { width: 100px; padding-top: 5px; cursor: pointer; }
+        .search-container { flex-grow: 1; display: flex; }
+        .search-bar { width: 100%; padding: 10px; border: none; border-radius: 4px 0 0 4px; font-size: 14px; }
+        .search-btn { background: var(--amazon-yellow); border: none; width: 45px; border-radius: 0 4px 4px 0; cursor: pointer; }
+
+        /* Product Grid Styling */
+        .product-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+            padding: 20px;
+            max-width: 1500px;
+            margin: auto;
+        }
+
+        /* Product Card Styling */
+        .card {
+            background: white;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            height: 420px; /* Fixed height for uniformity */
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            transition: transform 0.2s;
+        }
+
+        .card img {
+            width: 100%;
+            height: 200px;
+            object-fit: contain;
+            margin-bottom: 15px;
+        }
+
+        .card h3 {
+            font-size: 18px;
+            font-weight: 700;
+            margin: 0 0 10px 0;
+            color: #111;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+        }
+
+        .price-container { margin-bottom: 15px; }
+        .price-symbol { font-size: 13px; vertical-align: top; }
+        .price-whole { font-size: 21px; font-weight: 500; }
+
+        .btn-add {
+            background: var(--amazon-button);
+            border: 1px solid var(--amazon-button-border);
+            padding: 8px;
+            border-radius: 20px; /* Amazon buttons are rounded now */
+            cursor: pointer;
+            font-size: 13px;
+            transition: 0.2s;
+        }
+
+        .btn-add:hover { background: #f7ca00; }
+    </style>
+</head>
+<body>
+<nav>
+    <img src="https://pngimg.com/uploads/amazon/amazon_PNG11.png" width="100">
+    <input type="text" class="search-bar" placeholder="Search items...">
+    <div>
+        <span>Hello, <b th:text="${#authentication != null ? #authentication.name : 'Guest'}">User</b></span> |
+        <a th:href="@{/cart}" style="color:white; text-decoration:none;">Cart</a>
+        <form th:action="@{/logout}" method="post" style="display:inline; margin-left:15px;">
+            <button type="submit" style="background:none; border:none; color:#f0c14b; cursor:pointer;">Logout</button>
+        </form>
+    </div>
+</nav>
+
+<div class="product-grid" id="productGrid">
+</div>
+
+<script>
+    async function loadProducts() {
+    const response = await fetch('/api/products');
+    const products = await response.json();
+    const grid = document.getElementById('productGrid');
+
+    grid.innerHTML = products.map(p => `
+        <div class="card">
+            <div>
+                <img src="${p.imageUrl}" alt="${p.name}">
+                <h3>${p.name}</h3>
+                <div class="price-container">
+                    <span class="price-symbol">₹</span>
+                    <span class="price-whole">${p.price.toLocaleString('en-IN')}</span>
+                </div>
+            </div>
+            <button class="btn-add" onclick="addToCart(${p.id})">Add to Cart</button>
+        </div>
+    `).join('');
+}
+
+    async function addToCart(productId) {
+        // Note: quantity is required by your backend
+        const url = `/api/cart/add?productId=${productId}&quantity=1`;
+        const response = await fetch(url, { method: 'POST' });
+
+        if (response.ok) {
+            alert("Product added to Amazon cart!");
+        } else {
+            alert("Failed to add. Please login again.");
+        }
+    }
+
+    loadProducts();
+</script>
+</body>
+</html>

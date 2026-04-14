@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Amazon.in Shopping Cart</title>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #eaeded; margin: 0; padding: 20px; }
+        .cart-container { max-width: 1100px; margin: auto; display: flex; gap: 20px; }
+        .cart-main { flex: 3; background: white; padding: 20px; border-radius: 4px; }
+        .cart-sidebar { flex: 1; background: white; padding: 20px; height: fit-content; border-radius: 4px; }
+        h1 { border-bottom: 1px solid #ddd; padding-bottom: 10px; font-weight: 500; }
+        .cart-item { display: flex; padding: 15px 0; border-bottom: 1px solid #eee; align-items: center; }
+        .cart-item img { width: 100px; height: 100px; object-fit: contain; margin-right: 20px; }
+        .item-details { flex-grow: 1; }
+        .price { font-weight: bold; color: #B12704; font-size: 18px; }
+        .remove-btn { color: #007185; cursor: pointer; background: none; border: none; font-size: 12px; padding: 0; }
+        .remove-btn:hover { text-decoration: underline; color: #C7511F; }
+        .checkout-btn { background: #ffd814; border: 1px solid #fcd200; border-radius: 8px; width: 100%; padding: 10px; cursor: pointer; font-weight: bold; }
+        .checkout-btn:hover { background: #f7ca00; }
+    </style>
+</head>
+<body>
+
+<div class="cart-container">
+    <div class="cart-main">
+        <h1>Shopping Cart</h1>
+        <div id="cart-items">
+            <p>Fetching your items...</p>
+        </div>
+    </div>
+
+    <div class="cart-sidebar">
+        <h3 id="subtotal">Subtotal (0 items): ₹0</h3>
+        <button onclick="placeOrder()" class="checkout-btn">Proceed to Buy</button>
+    </div>
+</div>
+
+<script>
+    async function loadCart() {
+        try {
+            // No userId needed! Backend uses Principal.
+            const res = await fetch('/api/cart/my-cart');
+            const cart = await res.json();
+            const container = document.getElementById('cart-items');
+
+            if (!cart.items || cart.items.length === 0) {
+                container.innerHTML = "<h3>Your Amazon Cart is empty.</h3>";
+                return;
+            }
+
+            let total = 0;
+            container.innerHTML = cart.items.map(item => {
+                total += item.product.price * item.quantity;
+                return `
+                    <div class="cart-item">
+                        <img src="${item.product.imageUrl || 'https://via.placeholder.com/100'}" alt="">
+                        <div class="item-details">
+                            <h3>${item.product.name}</h3>
+                            <p class="price">₹${item.product.price}</p>
+                            <p>Qty: ${item.quantity}</p>
+                            <button class="remove-btn" onclick="removeItem(${item.id})">Delete</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('subtotal').innerText = `Subtotal (${cart.items.length} items): ₹${total}`;
+        } catch (err) {
+            console.error("Cart load failed", err);
+            document.getElementById('cart-items').innerHTML = "<p>Please <a href='/login'>login</a> to view your cart.</p>";
+        }
+    }
+
+    async function removeItem(itemId) {
+        if(confirm("Remove this item?")) {
+            await fetch(`/api/cart/remove/${itemId}`, { method: 'DELETE' });
+            loadCart(); // Refresh
+        }
+    }
+
+    async function placeOrder() {
+        // Place order for the current logged in user
+        const res = await fetch(`/api/orders/place/current`, { method: 'POST' });
+        if(res.ok) {
+            alert("Order Placed Successfully!");
+            window.location.href = "/orders";
+        }
+    }
+
+    loadCart();
+</script>
+</body>
+</html>
