@@ -12,13 +12,39 @@
         .cart-item img { width: 100px; height: 100px; object-fit: contain; margin-right: 20px; }
         .item-details { flex-grow: 1; }
         .price { font-weight: bold; color: #B12704; font-size: 18px; }
+        .quantity-control { display: flex; align-items: center; gap: 10px; margin: 10px 0; }
+        .quantity-control button {
+            background: #f0f2f2;
+            border: 1px solid #d5d9d9;
+            border-radius: 20px;
+            width: 30px;
+            height: 30px;
+            cursor: pointer;
+        }
         .remove-btn { color: #007185; cursor: pointer; background: none; border: none; font-size: 12px; padding: 0; }
         .remove-btn:hover { text-decoration: underline; color: #C7511F; }
         .checkout-btn { background: #ffd814; border: 1px solid #fcd200; border-radius: 8px; width: 100%; padding: 10px; cursor: pointer; font-weight: bold; }
         .checkout-btn:hover { background: #f7ca00; }
+        .nav-link { color: white; text-decoration: none; margin: 0 10px; }
+        .nav-link:hover { text-decoration: underline; }
     </style>
 </head>
 <body>
+
+<!-- Navigation Bar -->
+<nav style="background: #131921; padding: 10px 20px; color: white; margin-bottom: 20px;">
+    <div style="display: flex; align-items: center; justify-content: space-between; max-width: 1100px; margin: auto;">
+        <a href="/home" style="color: white; text-decoration: none; font-size: 20px; font-weight: bold;">Amazon Clone</a>
+        <div>
+            <a href="/home" class="nav-link">Home</a>
+            <a href="/cart" class="nav-link">Cart</a>
+            <a href="/orders" class="nav-link">Orders</a>
+            <form th:action="@{/logout}" method="post" style="display: inline;">
+                <button type="submit" style="background: none; border: none; color: white; cursor: pointer;">Logout</button>
+            </form>
+        </div>
+    </div>
+</nav>
 
 <div class="cart-container">
     <div class="cart-main">
@@ -30,59 +56,178 @@
 
     <div class="cart-sidebar">
         <h3 id="subtotal">Subtotal (0 items): ₹0</h3>
-        <button onclick="placeOrder()" class="checkout-btn">Proceed to Buy</button>
+        <button onclick="proceedToCheckout()" class="checkout-btn">Proceed to Buy</button>
     </div>
 </div>
 
 <script>
+    let currentUserId = null;
+
+    async function getCurrentUser() {
+        try {
+            const res = await fetch('/api/users/profile/current');
+            if (res.ok) {
+                const user = await res.json();
+                currentUserId = user.id;
+                return user;
+            }
+        } catch (err) {
+            console.error("Not logged in");
+        }
+        return null;
+    }
+
     async function loadCart() {
         try {
-            // No userId needed! Backend uses Principal.
-            const res = await fetch('/api/cart/my-cart');
+            const user = await getCurrentUser();
+            if (!user) {
+                document.getElementById('cart-items').innerHTML = "<p>Please <a href='/login'>login</a> to view your cart.</p>";
+                return;
+            }
+
+            // Use the correct endpoint with userId
+            const res = await fetch(`/api/cart/${user.id}`);
+            if (!res.ok) throw new Error("Failed to load cart");
+
             const cart = await res.json();
             const container = document.getElementById('cart-items');
 
             if (!cart.items || cart.items.length === 0) {
                 container.innerHTML = "<h3>Your Amazon Cart is empty.</h3>";
+                document.getElementById('subtotal').innerText = `Subtotal (0 items): ₹0`;
                 return;
             }
 
             let total = 0;
+            let itemCount = 0;
+
             container.innerHTML = cart.items.map(item => {
-                total += item.product.price * item.quantity;
+                const subtotal = item.price * item.quantity;
+                total += subtotal;
+                itemCount += item.quantity;
+
                 return `
                     <div class="cart-item">
-                        <img src="${item.product.imageUrl || 'https://via.placeholder.com/100'}" alt="">
+                        <img src="${item.product?.imageUrl || 'https://via.placeholder.com/100'}" alt="${item.product?.name || 'Product'}">
                         <div class="item-details">
-                            <h3>${item.product.name}</h3>
-                            <p class="price">₹${item.product.price}</p>
-                            <p>Qty: ${item.quantity}</p>
-                            <button class="remove-btn" onclick="removeItem(${item.id})">Delete</button>
+                            <h3>${item.product?.name || 'Product'}</h3>
+                            <p class="price">₹${item.price?.toLocaleString('en-IN') || '0'}</p>
+                            <div class="quantity-control">
+                                <button onclick="updateQuantity(${item.product?.id}, ${item.quantity - 1})">-</button>
+                                <span>Qty: ${item.quantity}</span>
+                                <button onclick="updateQuantity(${item.product?.id}, ${item.quantity + 1})">+</button>
+                            </div>
+                            <button class="remove-btn" onclick="removeItem(${item.product?.id})">Delete</button>
                         </div>
                     </div>
                 `;
             }).join('');
 
-            document.getElementById('subtotal').innerText = `Subtotal (${cart.items.length} items): ₹${total}`;
+            document.getElementById('subtotal').innerText = `Subtotal (${itemCount} items): ₹${total.toLocaleString('en-IN')}`;
         } catch (err) {
             console.error("Cart load failed", err);
-            document.getElementById('cart-items').innerHTML = "<p>Please <a href='/login'>login</a> to view your cart.</p>";
+            document.getElementById('cart-items').innerHTML = "<p>Error loading cart. Please try again.</p>";
+        }
+    }
+    async function proceedToCheckout() {
+    try {
+        const user = await getCurrentUser();
+        if (!user) {
+            window.location.href = '/login';
+            return;
+        }
+        window.location.href = '/checkout';
+    } catch (err) {
+        console.error("Error:", err);
+        window.location.href = '/login';
+    }
+}
+
+    async function updateQuantity(productId, newQuantity) {
+        if (newQuantity < 1) {
+            removeItem(productId);
+            return;
+        }
+
+        try {
+            const user = await getCurrentUser();
+            if (!user) {
+                window.location.href = '/login';
+                return;
+            }
+
+            const res = await fetch(`/api/cart/${user.id}/items/${productId}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ quantity: newQuantity })
+            });
+
+            if (res.ok) {
+                loadCart();
+            } else {
+                alert("Failed to update quantity");
+            }
+        } catch (err) {
+            console.error("Update failed", err);
         }
     }
 
-    async function removeItem(itemId) {
-        if(confirm("Remove this item?")) {
-            await fetch(`/api/cart/remove/${itemId}`, { method: 'DELETE' });
-            loadCart(); // Refresh
+    async function removeItem(productId) {
+        if (!confirm("Remove this item?")) return;
+
+        try {
+            const user = await getCurrentUser();
+            if (!user) {
+                window.location.href = '/login';
+                return;
+            }
+
+            const res = await fetch(`/api/cart/${user.id}/items/${productId}`, {
+                method: 'DELETE'
+            });
+
+            if (res.ok) {
+                loadCart();
+            }
+        } catch (err) {
+            console.error("Remove failed", err);
         }
     }
 
     async function placeOrder() {
-        // Place order for the current logged in user
-        const res = await fetch(`/api/orders/place/current`, { method: 'POST' });
-        if(res.ok) {
-            alert("Order Placed Successfully!");
-            window.location.href = "/orders";
+        try {
+            const user = await getCurrentUser();
+            if (!user) {
+                window.location.href = '/login';
+                return;
+            }
+
+            // Get shipping details (in production, collect from form)
+            const shippingDetails = {
+                address: "123 Main St",
+                city: "Mumbai",
+                state: "Maharashtra",
+                zipCode: "400001",
+                country: "India",
+                phoneNumber: "9876543210"
+            };
+
+            const res = await fetch(`/api/orders/${user.id}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(shippingDetails)
+            });
+
+            if (res.ok) {
+                alert("Order Placed Successfully!");
+                window.location.href = "/orders";
+            } else {
+                const error = await res.text();
+                alert("Failed to place order: " + error);
+            }
+        } catch (err) {
+            console.error("Order failed", err);
+            alert("Failed to place order. Please try again.");
         }
     }
 

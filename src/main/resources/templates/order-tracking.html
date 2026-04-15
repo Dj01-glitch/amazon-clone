@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Order Tracking | Amazon Clone</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        :root {
+            --amazon-blue: #131921;
+            --amazon-yellow: #febd69;
+            --amazon-bg: #eaeded;
+            --success-green: #007600;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: "Amazon Ember", Arial, sans-serif;
+            background: var(--amazon-bg);
+        }
+
+        .header {
+            background: var(--amazon-blue);
+            padding: 15px 30px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .logo { width: 120px; cursor: pointer; }
+        .header-title { color: white; font-size: 20px; }
+        .nav-links { display: flex; gap: 20px; }
+        .nav-links a { color: white; text-decoration: none; font-size: 14px; }
+        .nav-links a:hover { text-decoration: underline; }
+
+        .container { max-width: 1000px; margin: 30px auto; padding: 0 20px; }
+        .back-link { display: inline-block; margin-bottom: 20px; color: #007185; text-decoration: none; }
+        .back-link:hover { text-decoration: underline; }
+
+        .tracking-card {
+            background: white;
+            border-radius: 8px;
+            padding: 30px;
+            margin-bottom: 25px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .tracking-title {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 25px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .order-id { color: #565959; font-size: 14px; font-weight: 400; }
+
+        .estimated-delivery {
+            background: #f0f8ff;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+        }
+
+        .estimated-delivery span { font-weight: 700; color: var(--success-green); }
+
+        .progress-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            position: relative;
+            margin: 30px 0;
+        }
+
+        .progress-line {
+            position: absolute;
+            top: 25px;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: #ddd;
+            z-index: 1;
+        }
+
+        .progress-fill {
+            position: absolute;
+            top: 25px;
+            left: 0;
+            height: 4px;
+            background: var(--success-green);
+            z-index: 2;
+            transition: width 0.5s ease;
+        }
+
+        .progress-step {
+            text-align: center;
+            position: relative;
+            z-index: 3;
+            flex: 1;
+        }
+
+        .step-icon {
+            width: 50px;
+            height: 50px;
+            background: white;
+            border: 3px solid #ddd;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 10px;
+            font-size: 20px;
+            font-weight: 700;
+            color: #565959;
+            transition: all 0.3s ease;
+        }
+
+        .progress-step.completed .step-icon {
+            background: var(--success-green);
+            border-color: var(--success-green);
+            color: white;
+        }
+
+        .progress-step.active .step-icon {
+            border-color: var(--amazon-yellow);
+            background: #fef8e7;
+            color: #0f1111;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(254, 189, 105, 0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(254, 189, 105, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(254, 189, 105, 0); }
+        }
+
+        .step-label { font-size: 13px; font-weight: 500; color: #565959; }
+        .progress-step.completed .step-label,
+        .progress-step.active .step-label { color: #0f1111; font-weight: 700; }
+        .step-date { font-size: 11px; color: #888; margin-top: 5px; }
+
+        .tracking-details {
+            background: #f7fafa;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 25px;
+        }
+
+        .tracking-info-row {
+            display: flex;
+            padding: 12px 0;
+            border-bottom: 1px solid #e7e7e7;
+        }
+        .tracking-info-row:last-child { border-bottom: none; }
+        .tracking-label { width: 150px; font-weight: 700; color: #565959; }
+        .tracking-value { flex: 1; color: #0f1111; }
+        .tracking-number { font-family: monospace; font-size: 16px; font-weight: 700; color: #007185; }
+
+        .live-pulse {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            background: var(--success-green);
+            border-radius: 50%;
+            margin-right: 8px;
+            animation: pulse-green 1.5s infinite;
+        }
+        @keyframes pulse-green {
+            0% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.2); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        .items-card {
+            background: white;
+            border-radius: 8px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .items-title { font-size: 18px; font-weight: 700; margin-bottom: 20px; }
+        .order-item {
+            display: flex;
+            gap: 20px;
+            padding: 20px 0;
+            border-bottom: 1px solid #e7e7e7;
+        }
+        .order-item:last-child { border-bottom: none; }
+        .item-image { width: 100px; height: 100px; display: flex; align-items: center; justify-content: center; }
+        .item-image img { max-width: 100%; max-height: 100px; object-fit: contain; }
+        .item-details { flex: 1; }
+        .item-name { font-size: 16px; font-weight: 500; margin-bottom: 8px; }
+        .item-price { font-size: 16px; font-weight: 700; color: #b12704; margin-bottom: 8px; }
+        .item-quantity { color: #565959; font-size: 14px; }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+            margin-bottom: 25px;
+        }
+
+        .info-card {
+            background: white;
+            border-radius: 8px;
+            padding: 25px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .info-title {
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #e7e7e7;
+        }
+
+        .loading { text-align: center; padding: 50px; }
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid var(--amazon-yellow);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 25px;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            border-radius: 30px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            text-decoration: none;
+            border: none;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: #ffd814;
+            border: 1px solid #fcd200;
+            color: #0f1111;
+        }
+        .btn-primary:hover { background: #f7ca00; }
+
+        .btn-secondary {
+            background: white;
+            border: 1px solid #d5d9d9;
+            color: #0f1111;
+        }
+        .btn-secondary:hover { background: #f7fafa; }
+
+        @media (max-width: 768px) {
+            .info-grid { grid-template-columns: 1fr; }
+            .progress-container { flex-direction: column; gap: 20px; }
+            .progress-line, .progress-fill { display: none; }
+            .progress-step { display: flex; align-items: center; gap: 15px; text-align: left; }
+            .step-icon { margin: 0; }
+            .tracking-info-row { flex-direction: column; }
+            .tracking-label { width: 100%; margin-bottom: 5px; }
+        }
+    </style>
+</head>
+<body>
+
+<header class="header">
+    <a href="/home">
+        <img src="https://pngimg.com/uploads/amazon/amazon_PNG11.png" class="logo" alt="Amazon">
+    </a>
+    <span class="header-title">Order Tracking</span>
+    <div class="nav-links">
+        <a href="/home">Home</a>
+        <a href="/orders">Your Orders</a>
+        <a href="/cart">Cart</a>
+        <form th:action="@{/logout}" method="post" style="display: inline;">
+            <button type="submit" style="background: none; border: none; color: white; cursor: pointer;">Logout</button>
+        </form>
+    </div>
+</header>
+
+<div class="container" id="trackingContainer">
+    <div class="loading">
+        <div class="spinner"></div>
+        <p>Loading order details...</p>
+    </div>
+</div>
+
+<script>
+    let orderData = null;
+    let currentUser = null;
+    let refreshInterval = null;
+
+    document.addEventListener('DOMContentLoaded', function() {
+        initializePage();
+    });
+
+    async function initializePage() {
+        await loadUserInfo();
+
+        if (!currentUser) {
+            window.location.href = '/login';
+            return;
+        }
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const orderId = urlParams.get('orderId');
+
+        if (!orderId) {
+            window.location.href = '/orders';
+            return;
+        }
+
+        await loadOrderDetails(orderId);
+
+        // Auto-refresh every 15 seconds to show admin updates
+        refreshInterval = setInterval(() => {
+            loadOrderDetails(orderId, true);
+        }, 15000);
+    }
+
+    async function loadUserInfo() {
+        try {
+            const res = await fetch('/api/users/profile/current');
+            if (res.ok) {
+                currentUser = await res.json();
+            }
+        } catch (err) {
+            console.error("Error loading user:", err);
+        }
+    }
+
+    async function loadOrderDetails(orderId, silent = false) {
+        if (!silent) {
+            document.getElementById('trackingContainer').innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p>Loading order details...</p>
+                </div>
+            `;
+        }
+
+        try {
+            const res = await fetch(`/api/orders/${orderId}`);
+            if (!res.ok) throw new Error('Order not found');
+
+            orderData = await res.json();
+
+            // Verify this order belongs to current user
+            if (orderData.user?.id !== currentUser.id) {
+                window.location.href = '/orders';
+                return;
+            }
+
+            renderOrderDetails();
+
+        } catch (err) {
+            document.getElementById('trackingContainer').innerHTML = `
+                <div class="tracking-card" style="text-align: center; padding: 50px;">
+                    <h3>Unable to load order</h3>
+                    <p>${err.message}</p>
+                    <a href="/orders" class="back-link">← Back to Orders</a>
+                </div>
+            `;
+        }
+    }
+
+    function renderOrderDetails() {
+        const container = document.getElementById('trackingContainer');
+        const status = orderData.status || 'PENDING';
+        const progress = calculateProgress(status);
+        const estimatedDelivery = calculateEstimatedDelivery(orderData.createdAt);
+
+        container.innerHTML = `
+            <a href="/orders" class="back-link">← Back to Orders</a>
+
+            <div class="tracking-card">
+                <div class="tracking-title">
+                    <div>
+                        <span class="live-pulse"></span>
+                        Tracking Details
+                        <span class="order-id">Order #${orderData.id}</span>
+                    </div>
+                    <div class="estimated-delivery">
+                        Estimated Delivery: <span>${estimatedDelivery}</span>
+                    </div>
+                </div>
+
+                <div class="progress-container">
+                    <div class="progress-line"></div>
+                    <div class="progress-fill" style="width: ${progress}%"></div>
+
+                    ${renderProgressStep(1, 'Order Placed', status, orderData.createdAt)}
+                    ${renderProgressStep(2, 'Confirmed', status, getStepDate(status, 'CONFIRMED'))}
+                    ${renderProgressStep(3, 'Shipped', status, getStepDate(status, 'SHIPPED'))}
+                    ${renderProgressStep(4, 'Out for Delivery', status, getStepDate(status, 'OUT_FOR_DELIVERY'))}
+                    ${renderProgressStep(5, 'Delivered', status, getStepDate(status, 'DELIVERED'))}
+                </div>
+
+                <div class="tracking-details">
+                    <div class="tracking-info-row">
+                        <span class="tracking-label">Tracking Number</span>
+                        <span class="tracking-value">
+                            <span class="tracking-number">${orderData.trackingNumber || 'Pending Assignment'}</span>
+                        </span>
+                    </div>
+                    <div class="tracking-info-row">
+                        <span class="tracking-label">Courier Service</span>
+                        <span class="tracking-value">${orderData.courierService || 'Amazon Shipping'}</span>
+                    </div>
+                    <div class="tracking-info-row">
+                        <span class="tracking-label">Current Status</span>
+                        <span class="tracking-value">
+                            <strong style="color: ${getStatusColor(status)};">${getStatusText(status)}</strong>
+                        </span>
+                    </div>
+                    <div class="tracking-info-row">
+                        <span class="tracking-label">Last Updated</span>
+                        <span class="tracking-value">${formatDateTime(orderData.updatedAt || orderData.createdAt)}</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="items-card">
+                <div class="items-title">Order Items (${orderData.items?.length || 0})</div>
+                ${renderOrderItems()}
+            </div>
+
+            <div class="info-grid">
+                <div class="info-card">
+                    <div class="info-title">Shipping Address</div>
+                    <p><strong>${orderData.user?.name || 'Customer'}</strong></p>
+                    <p>${orderData.shippingAddress || 'Not provided'}</p>
+                    <p>${orderData.shippingCity || ''}, ${orderData.shippingState || ''} ${orderData.shippingZipCode || ''}</p>
+                    <p>${orderData.shippingCountry || 'India'}</p>
+                    <p>📞 ${orderData.phoneNumber || 'Not provided'}</p>
+                </div>
+
+                <div class="info-card">
+                    <div class="info-title">Order Summary</div>
+                    <div style="display: flex; justify-content: space-between; padding: 8px 0;">
+                        <span>Subtotal</span>
+                        <span>₹${(orderData.totalAmount || 0).toLocaleString('en-IN')}</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; padding: 8px 0;">
+                        <span>Shipping</span>
+                        <span style="color: var(--success-green);">FREE</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; padding-top: 15px; margin-top: 10px; border-top: 2px solid #e7e7e7; font-size: 18px; font-weight: 700;">
+                        <span>Total</span>
+                        <span style="color: #b12704;">₹${(orderData.totalAmount || 0).toLocaleString('en-IN')}</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="action-buttons">
+                <a href="/orders" class="btn btn-secondary">Back to Orders</a>
+                <a href="/home" class="btn btn-primary">Continue Shopping</a>
+            </div>
+        `;
+    }
+
+    function renderProgressStep(step, label, currentStatus, date) {
+        const stepStatuses = {
+            1: ['PENDING', 'CONFIRMED', 'PROCESSING', 'SHIPPED', 'OUT_FOR_DELIVERY', 'DELIVERED'],
+            2: ['CONFIRMED', 'PROCESSING', 'SHIPPED', 'OUT_FOR_DELIVERY', 'DELIVERED'],
+            3: ['SHIPPED', 'OUT_FOR_DELIVERY', 'DELIVERED'],
+            4: ['OUT_FOR_DELIVERY', 'DELIVERED'],
+            5: ['DELIVERED']
+        };
+
+        let stepClass = '';
+        if (stepStatuses[step]?.includes(currentStatus)) {
+            stepClass = 'completed';
+        }
+
+        const activeMap = { 'PENDING': 1, 'CONFIRMED': 2, 'PROCESSING': 2, 'SHIPPED': 3, 'OUT_FOR_DELIVERY': 4, 'DELIVERED': 5 };
+        const activeStep = activeMap[currentStatus] || 1;
+
+        if (step === activeStep && currentStatus !== 'DELIVERED' && currentStatus !== 'CANCELLED') {
+            stepClass = 'active';
+        }
+
+        return `
+            <div class="progress-step ${stepClass}">
+                <div class="step-icon">${step}</div>
+                <div class="step-label">${label}</div>
+                <div class="step-date">${date || '—'}</div>
+            </div>
+        `;
+    }
+
+    function renderOrderItems() {
+        if (!orderData.items || orderData.items.length === 0) {
+            return '<p>No items found</p>';
+        }
+
+        return orderData.items.map(item => `
+            <div class="order-item">
+                <div class="item-image">
+                    <img src="${item.product?.imageUrl || 'https://via.placeholder.com/100'}" alt="${item.product?.name}">
+                </div>
+                <div class="item-details">
+                    <div class="item-name">${item.product?.name || 'Product'}</div>
+                    <div class="item-price">₹${(item.price || 0).toLocaleString('en-IN')}</div>
+                    <div class="item-quantity">Quantity: ${item.quantity}</div>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function calculateProgress(status) {
+        const progressMap = {
+            'PENDING': 10, 'CONFIRMED': 30, 'PROCESSING': 45,
+            'SHIPPED': 65, 'OUT_FOR_DELIVERY': 85, 'DELIVERED': 100,
+            'CANCELLED': 0, 'REFUNDED': 0
+        };
+        return progressMap[status] || 10;
+    }
+
+    function getStepDate(status, stepStatus) {
+        const statusOrder = ['PENDING', 'CONFIRMED', 'PROCESSING', 'SHIPPED', 'OUT_FOR_DELIVERY', 'DELIVERED'];
+        const currentIndex = statusOrder.indexOf(status);
+        const stepIndex = statusOrder.indexOf(stepStatus);
+
+        if (currentIndex >= stepIndex && stepIndex !== -1) {
+            return formatDate(new Date());
+        }
+        return '—';
+    }
+
+    function getStatusText(status) {
+        const map = {
+            'PENDING': 'Order Received',
+            'CONFIRMED': 'Order Confirmed',
+            'PROCESSING': 'Processing',
+            'SHIPPED': 'Shipped',
+            'OUT_FOR_DELIVERY': 'Out for Delivery',
+            'DELIVERED': 'Delivered',
+            'CANCELLED': 'Cancelled'
+        };
+        return map[status] || status;
+    }
+
+    function getStatusColor(status) {
+        const map = {
+            'PENDING': '#856404', 'CONFIRMED': '#004085', 'PROCESSING': '#004085',
+            'SHIPPED': '#004085', 'OUT_FOR_DELIVERY': '#004085',
+            'DELIVERED': '#0f5132', 'CANCELLED': '#721c24'
+        };
+        return map[status] || '#0f1111';
+    }
+
+    function calculateEstimatedDelivery(createdAt) {
+        const orderDate = new Date(createdAt);
+        const deliveryDate = new Date(orderDate);
+        deliveryDate.setDate(deliveryDate.getDate() + 5);
+        return deliveryDate.toLocaleDateString('en-IN', { weekday: 'short', month: 'short', day: 'numeric' });
+    }
+
+    function formatDate(date) {
+        if (!date) return '—';
+        return new Date(date).toLocaleDateString('en-IN', { month: 'short', day: 'numeric' });
+    }
+
+    function formatDateTime(date) {
+        if (!date) return '—';
+        return new Date(date).toLocaleString('en-IN', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    }
+
+    window.addEventListener('beforeunload', function() {
+        if (refreshInterval) clearInterval(refreshInterval);
+    });
+</script>
+
+</body>
+</html>

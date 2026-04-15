@@ -2,73 +2,390 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
     <title>Your Orders | Amazon Clone</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <style>
-        body { font-family: Arial, sans-serif; background-color: #f0f2f2; margin: 0; padding: 20px; }
-        .orders-container { max-width: 800px; margin: auto; }
-        h1 { font-size: 28px; font-weight: 400; margin-bottom: 20px; }
-        .order-card { background: white; border: 1px solid #ddd; border-radius: 8px; margin-bottom: 20px; overflow: hidden; }
-        .order-header { background-color: #f0f2f2; padding: 15px; display: flex; justify-content: space-between; border-bottom: 1px solid #ddd; font-size: 12px; color: #565959; }
-        .order-header b { color: #111; display: block; font-size: 14px; }
-        .order-body { padding: 20px; }
-        .item-row { display: flex; align-items: center; margin-bottom: 15px; }
-        .status-badge { color: #007600; font-weight: bold; margin-bottom: 10px; display: block; }
-        .btn-track { background: #fff; border: 1px solid #d5d9d9; border-radius: 8px; padding: 5px 10px; cursor: pointer; box-shadow: 0 2px 5px rgba(213,217,217,.5); }
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f0f2f2;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* Navigation Bar */
+        nav {
+            background: #131921;
+            color: white;
+            padding: 10px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .nav-logo {
+            width: 100px;
+            cursor: pointer;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .nav-links a {
+            color: white;
+            text-decoration: none;
+            font-size: 14px;
+        }
+
+        .nav-links a:hover {
+            text-decoration: underline;
+        }
+
+        .logout-btn {
+            background: none;
+            border: none;
+            color: white;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .logout-btn:hover {
+            text-decoration: underline;
+        }
+
+        /* Orders Container */
+        .orders-container {
+            max-width: 900px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-bottom: 20px;
+            color: #007185;
+            text-decoration: none;
+            font-size: 14px;
+        }
+
+        .back-link:hover {
+            text-decoration: underline;
+            color: #c7511f;
+        }
+
+        h1 {
+            font-size: 28px;
+            font-weight: 400;
+            margin-bottom: 20px;
+            color: #111;
+        }
+
+        /* Order Card */
+        .order-card {
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        .order-header {
+            background-color: #f0f2f2;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 1px solid #ddd;
+            font-size: 12px;
+            color: #565959;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .order-header-item {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .order-header b {
+            color: #111;
+            font-size: 14px;
+        }
+
+        .order-body {
+            padding: 20px;
+        }
+
+        .status-badge {
+            display: inline-block;
+            font-weight: bold;
+            margin-bottom: 15px;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+        }
+
+        .status-PENDING, .status-PLACED {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .status-CONFIRMED, .status-PROCESSING {
+            background: #cce5ff;
+            color: #004085;
+        }
+
+        .status-SHIPPED {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-DELIVERED {
+            background: #d1e7dd;
+            color: #0f5132;
+        }
+
+        .status-CANCELLED, .status-REFUNDED {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .item-row {
+            margin-bottom: 15px;
+        }
+
+        .tracking-info {
+            background: #f0f8ff;
+            padding: 10px;
+            border-radius: 4px;
+            margin: 15px 0;
+            font-size: 14px;
+        }
+
+        .btn-track {
+            background: #fff;
+            border: 1px solid #d5d9d9;
+            border-radius: 20px;
+            padding: 8px 20px;
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(213,217,217,.3);
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+
+        .btn-track:hover {
+            background: #f7fafa;
+            box-shadow: 0 2px 5px rgba(213,217,217,.5);
+        }
+
+        .loading {
+            text-align: center;
+            padding: 50px;
+            color: #666;
+            font-size: 16px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 50px;
+            background: white;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+        }
+
+        .empty-state p {
+            margin: 10px 0;
+            color: #666;
+        }
+
+        .empty-state a {
+            color: #007185;
+            text-decoration: none;
+        }
+
+        .empty-state a:hover {
+            text-decoration: underline;
+        }
+
+        .error-message {
+            text-align: center;
+            padding: 50px;
+            color: #c40000;
+            background: white;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+        }
+
+        .btn-shop {
+            display: inline-block;
+            background: #ffd814;
+            border: 1px solid #fcd200;
+            border-radius: 20px;
+            padding: 10px 30px;
+            margin-top: 20px;
+            text-decoration: none;
+            color: #111;
+            font-weight: 500;
+        }
+
+        .btn-shop:hover {
+            background: #f7ca00;
+        }
     </style>
 </head>
 <body>
 
+<!-- Navigation Bar -->
+<nav>
+    <a href="/home">
+        <img src="https://pngimg.com/uploads/amazon/amazon_PNG11.png" class="nav-logo" alt="Amazon">
+    </a>
+    <div class="nav-links">
+        <a href="/home">Home</a>
+        <a href="/cart">Cart</a>
+        <a href="/orders">Orders</a>
+        <form th:action="@{/logout}" method="post" style="display: inline;">
+            <button type="submit" class="logout-btn">Logout</button>
+        </form>
+    </div>
+</nav>
+
 <div class="orders-container">
-    <a th:href="@{/home}" style="text-decoration: none; color: #007185;">← Back to Shop</a>
+    <a href="/home" class="back-link">← Back to Shopping</a>
     <h1>Your Orders</h1>
 
     <div id="orders-list">
-        <p>Loading your order history...</p>
+        <div class="loading">Loading your order history...</div>
     </div>
 </div>
 
 <script>
-    async function loadOrders() {
-        try {
-            const res = await fetch('/api/orders/my-orders');
-            const orders = await res.json();
-            const container = document.getElementById('orders-list');
+    // Wait for DOM to be fully loaded
+    document.addEventListener('DOMContentLoaded', function() {
+        loadOrders();
+    });
 
-            if (orders.length === 0) {
-                container.innerHTML = "<p>You haven't placed any orders yet.</p>";
+    async function getCurrentUserId() {
+        try {
+            const res = await fetch('/api/users/profile/current');
+            if (res.ok) {
+                const user = await res.json();
+                return user.id;
+            }
+        } catch (err) {
+            console.error("Error fetching user:", err);
+        }
+        return null;
+    }
+
+    async function loadOrders() {
+        const container = document.getElementById('orders-list');
+
+        try {
+            const userId = await getCurrentUserId();
+
+            if (!userId) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <h3>Please sign in</h3>
+                        <p><a href='/login'>Click here to login</a> to view your orders.</p>
+                    </div>
+                `;
                 return;
             }
 
-            container.innerHTML = orders.map(order => `
-                <div class="order-card">
-                    <div class="order-header">
-                        <div>
-                            ORDER PLACED
-                            <b>${new Date(order.orderDate || Date.now()).toLocaleDateString()}</b>
+            const res = await fetch(`/api/orders/user/${userId}`);
+
+            if (!res.ok) {
+                throw new Error(`HTTP error! status: ${res.status}`);
+            }
+
+            const orders = await res.json();
+
+            if (!orders || orders.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <h3>You haven't placed any orders yet</h3>
+                        <p>Start shopping to see your orders here!</p>
+                        <a href="/home" class="btn-shop">Start Shopping</a>
+                    </div>
+                `;
+                return;
+            }
+
+            // Sort orders by date (newest first)
+            orders.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+            container.innerHTML = orders.map(order => {
+                const orderDate = order.createdAt ? new Date(order.createdAt) : new Date();
+                const statusClass = `status-${order.status || 'PENDING'}`;
+                const itemCount = order.items?.length || 0;
+
+                return `
+                    <div class="order-card">
+                        <div class="order-header">
+                            <div class="order-header-item">
+                                ORDER PLACED
+                                <b>${orderDate.toLocaleDateString('en-IN', {
+                                    day: 'numeric',
+                                    month: 'long',
+                                    year: 'numeric'
+                                })}</b>
+                            </div>
+                            <div class="order-header-item">
+                                TOTAL
+                                <b>₹${(order.totalAmount || 0).toLocaleString('en-IN')}</b>
+                            </div>
+                            <div class="order-header-item">
+                                ORDER #
+                                <b>${order.id}</b>
+                            </div>
+                            <div class="order-header-item">
+                                SHIP TO
+                                <b>${order.user?.name || 'User'}</b>
+                            </div>
                         </div>
-                        <div>
-                            TOTAL
-                            <b>₹${order.totalAmount}</b>
-                        </div>
-                        <div>
-                            ORDER # ${order.id}
+                        <div class="order-body">
+                            <span class="status-badge ${statusClass}">${order.status || 'PENDING'}</span>
+                            <div class="item-row">
+                                <p><strong>${itemCount}</strong> item${itemCount !== 1 ? 's' : ''} in this order</p>
+                            </div>
+                            ${order.trackingNumber ? `
+                                <div class="tracking-info">
+                                    📦 Tracking Number: <strong>${order.trackingNumber}</strong>
+                                </div>
+                            ` : ''}
+                            ${order.shippingAddress ? `
+                                <div style="font-size: 13px; color: #565959; margin-bottom: 15px;">
+                                    Shipping to: ${order.shippingAddress}, ${order.shippingCity}, ${order.shippingState} ${order.shippingZipCode}
+                                </div>
+                            ` : ''}
+                            <button class="btn-track" onclick="viewOrderDetails(${order.id})">View Order Details</button>
                         </div>
                     </div>
-                    <div class="order-body">
-                        <span class="status-badge">${order.status || 'Processing'}</span>
-                        <div class="item-row">
-                            <p>Items in this order: ${order.orderItems ? order.orderItems.length : '1'}</p>
-                        </div>
-                        <button class="btn-track">Track package</button>
-                    </div>
-                </div>
-            `).join('');
+                `;
+            }).join('');
+
         } catch (err) {
-            console.error("Failed to load orders", err);
-            document.getElementById('orders-list').innerHTML = "<p>Could not load orders. Are you logged in?</p>";
+            console.error("Failed to load orders:", err);
+            container.innerHTML = `
+                <div class="error-message">
+                    <h3>Unable to load orders</h3>
+                    <p>${err.message || 'Please try again later.'}</p>
+                    <button onclick="loadOrders()" class="btn-track" style="margin-top: 20px;">Retry</button>
+                </div>
+            `;
         }
     }
 
-    loadOrders();
+    function viewOrderDetails(orderId) {
+    // Redirect to the order tracking page
+    window.location.href = `/order-tracking?orderId=${orderId}`;
+}
 </script>
+
 </body>
 </html>

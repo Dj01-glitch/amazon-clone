@@ -11,10 +11,13 @@
         input { width: 100%; padding: 7px 10px; margin-bottom: 15px; border: 1px solid #a6a6a6; border-radius: 3px; box-sizing: border-box; }
         input:focus { border-color: #e77600; box-shadow: 0 0 3px 2px rgba(228,121,17,0.5); outline: none; }
         .btn-signin { background: linear-gradient(to bottom, #f7dfa5, #f0c14b); border: 1px solid #a88734; border-radius: 3px; width: 100%; padding: 8px; cursor: pointer; box-shadow: 0 1px 0 rgba(255,255,255,0.4) inset; }
-        .error { color: #c40000; font-size: 13px; margin-bottom: 10px; }
+        .btn-signin:hover { background: #f0c14b; }
+        .error { color: #c40000; font-size: 13px; margin-bottom: 10px; padding: 8px; background: #fcf4f4; border: 1px solid #c40000; border-radius: 3px; }
+        .success { color: #007600; font-size: 13px; margin-bottom: 10px; padding: 8px; background: #f0f8f0; border: 1px solid #007600; border-radius: 3px; }
         .divider { width: 350px; text-align: center; border-bottom: 1px solid #e7e7e7; line-height: 0.1em; margin: 20px 0; }
         .divider span { background:#fff; padding:0 10px; color: #767676; font-size: 12px; }
         .btn-new { background: #e7e9ec; border: 1px solid #adb1b8; border-radius: 3px; width: 350px; padding: 8px; cursor: pointer; text-decoration: none; color: black; display: block; text-align: center; box-sizing: border-box; font-size: 13px; }
+        .btn-new:hover { background: #d0d4d8; }
     </style>
 </head>
 <body>
@@ -22,14 +25,26 @@
 
 <div class="auth-box">
     <h1>Sign-In</h1>
+
+    <!-- Error Message -->
     <div th:if="${param.error}" class="error">
         <b>There was a problem</b><br>
         Invalid email or password.
     </div>
 
+    <!-- Logout Success Message -->
+    <div th:if="${param.logout}" class="success">
+        You have been logged out successfully.
+    </div>
+
+    <!-- Registration Success Message -->
+    <div th:if="${success}" class="success" th:text="${success}">
+    </div>
+
     <form th:action="@{/login}" method="post">
         <label>Email</label>
-        <input type="email" name="username" required autofocus>
+        <!-- FIXED: Changed name from "username" to "email" to match SecurityConfig -->
+        <input type="email" name="email" required autofocus>
 
         <label>Password</label>
         <input type="password" name="password" required>
@@ -37,10 +52,17 @@
         <button type="submit" class="btn-signin">Sign-In</button>
     </form>
 
-    <p style="font-size: 12px; margin-top: 15px;">By continuing, you agree to Amazon's Clone Conditions of Use.</p>
+    <p style="font-size: 12px; margin-top: 15px;">
+        By continuing, you agree to Amazon's Clone Conditions of Use.
+    </p>
 </div>
 
 <div class="divider"><span>New to Amazon?</span></div>
 <a th:href="@{/signup}" class="btn-new">Create your Amazon account</a>
+
+<script>
+    // Auto-focus on email field
+    document.querySelector('input[name="email"]').focus();
+</script>
 </body>
 </html>
